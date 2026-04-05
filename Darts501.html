@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Дартс 501</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            margin: 0;
+            padding: 16px;
+            font-family: 'Times New Roman', Times, serif;
+            background: linear-gradient(135deg, #1a472a 0%, #0e2a1a 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .game-container {
+            max-width: 600px;
+            width: 100%;
+            margin: 0 auto;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 32px;
+            padding: 20px;
+            backdrop-filter: blur(2px);
+        }
+
+        /* Игроки */
+        .players {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .player-card {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 24px;
+            padding: 20px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
+            transition: transform 0.2s;
+        }
+
+        .player-card.red {
+            border-left: 8px solid #e63946;
+        }
+
+        .player-card.green {
+            border-left: 8px solid #2ecc71;
+        }
+
+        .player-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .player-name {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .player-name.red {
+            color: #e63946;
+        }
+
+        .player-name.green {
+            color: #27ae60;
+        }
+
+        .score-box {
+            background: #2c3e50;
+            padding: 8px 16px;
+            border-radius: 12px;
+            color: white;
+            font-weight: bold;
+        }
+
+        .score-label {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .score-value {
+            font-size: 32px;
+            font-weight: bold;
+            line-height: 1;
+        }
+
+        .clicks-box {
+            background: #ecf0f1;
+            padding: 8px 16px;
+            border-radius: 12px;
+            color: #2c3e50;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        /* Поля ввода */
+        .throws-inputs {
+            display: flex;
+            gap: 12px;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .throw-input {
+            flex: 1;
+            text-align: center;
+        }
+
+        .throw-input input {
+            width: 100%;
+            padding: 14px;
+            font-size: 20px;
+            text-align: center;
+            border: 2px solid #ddd;
+            border-radius: 12px;
+            font-weight: bold;
+            font-family: monospace;
+            transition: all 0.2s;
+        }
+
+        .throw-input input:focus {
+            outline: none;
+            border-color: #3498db;
+            box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.2);
+        }
+
+        .throw-label {
+            font-size: 12px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+
+        /* Кнопка */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            font-size: 20px;
+            font-weight: bold;
+            border: none;
+            border-radius: 16px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .submit-btn:active {
+            transform: scale(0.97);
+            background: #2980b9;
+        }
+
+        .submit-btn.red {
+            background: #e63946;
+        }
+
+        .submit-btn.red:active {
+            background: #c0392b;
+        }
+
+        .submit-btn.green {
+            background: #27ae60;
+        }
+
+        .submit-btn.green:active {
+            background: #229954;
+        }
+
+        /* Сброс игры */
+        .reset-btn {
+            width: 100%;
+            padding: 14px;
+            margin-top: 20px;
+            font-size: 18px;
+            font-weight: bold;
+            border: 2px solid #f39c12;
+            border-radius: 16px;
+            background: transparent;
+            color: #f39c12;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Times New Roman', Times, serif;
+        }
+
+        .reset-btn:active {
+            transform: scale(0.97);
+            background: rgba(243, 156, 18, 0.1);
+        }
+
+        /* Модальное окно */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 32px 24px;
+            border-radius: 24px;
+            text-align: center;
+            max-width: 280px;
+            margin: 20px;
+            animation: slideUp 0.3s;
+        }
+
+        .modal-content h3 {
+            margin: 0 0 16px 0;
+            font-size: 24px;
+        }
+
+        .modal-content p {
+            margin: 0 0 24px 0;
+            color: #7f8c8d;
+        }
+
+        .modal-btn {
+            padding: 12px 24px;
+            font-size: 16px;
+            font-weight: bold;
+            border: none;
+            border-radius: 12px;
+            background: #3498db;
+            color: white;
+            cursor: pointer;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        @keyframes slideUp {
+            from {
+                transform: translateY(50px);
+                opacity: 0;
+            }
+            to {
+                transform: translateY(0);
+                opacity: 1;
+            }
+        }
+
+        /* Адаптивность */
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+
+            .game-container {
+                padding: 12px;
+            }
+
+            .player-card {
+                padding: 16px;
+            }
+
+            .player-name {
+                font-size: 20px;
+            }
+
+            .score-value {
+                font-size: 28px;
+            }
+
+            .throw-input input {
+                padding: 10px;
+                font-size: 18px;
+            }
+
+            .submit-btn, .reset-btn {
+                padding: 14px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="players">
+            <!-- Красный игрок -->
+            <div class="player-card red">
+                <div class="player-header">
+                    <span class="player-name red">🔴 Красные</span>
+                    <div class="score-box">
+                        <div class="score-label">Счет</div>
+                        <div class="score-value" id="scoreRed">501</div>
+                    </div>
+                    <div class="clicks-box">
+                        🎯 Ходов: <span id="clicksRed">0</span>
+                    </div>
+                </div>
+                
+                <div class="throws-inputs">
+                    <div class="throw-input">
+                        <input type="number" id="redThrow1" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 1</div>
+                    </div>
+                    <div class="throw-input">
+                        <input type="number" id="redThrow2" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 2</div>
+                    </div>
+                    <div class="throw-input">
+                        <input type="number" id="redThrow3" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 3</div>
+                    </div>
+                </div>
+                
+                <button class="submit-btn red" id="btnRed">🏆 Засчитать</button>
+            </div>
+
+            <!-- Зеленый игрок -->
+            <div class="player-card green">
+                <div class="player-header">
+                    <span class="player-name green">🟢 Зеленые</span>
+                    <div class="score-box">
+                        <div class="score-label">Счет</div>
+                        <div class="score-value" id="scoreGreen">501</div>
+                    </div>
+                    <div class="clicks-box">
+                        🎯 Ходов: <span id="clicksGreen">0</span>
+                    </div>
+                </div>
+                
+                <div class="throws-inputs">
+                    <div class="throw-input">
+                        <input type="number" id="greenThrow1" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 1</div>
+                    </div>
+                    <div class="throw-input">
+                        <input type="number" id="greenThrow2" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 2</div>
+                    </div>
+                    <div class="throw-input">
+                        <input type="number" id="greenThrow3" placeholder="0" min="0" max="180" inputmode="numeric">
+                        <div class="throw-label">Бросок 3</div>
+                    </div>
+                </div>
+                
+                <button class="submit-btn green" id="btnGreen">🏆 Засчитать</button>
+            </div>
+        </div>
+        
+        <button class="reset-btn" id="resetGame">🔄 Новая игра</button>
+    </div>
+
+    <!-- Модальное окно -->
+    <div id="modal" class="modal">
+        <div class="modal-content">
+            <h3 id="modalTitle">🏆 Победа!</h3>
+            <p id="modalMessage">Красный игрок победил!</p>
+            <button class="modal-btn" onclick="closeModal()">Хорошо</button>
+        </div>
+    </div>
+
+    <script>
+        // Состояние игры
+        let scoreRed = 501;
+        let scoreGreen = 501;
+        let clicksRed = 0;
+        let clicksGreen = 0;
+
+        // DOM элементы
+        const scoreRedEl = document.getElementById('scoreRed');
+        const scoreGreenEl = document.getElementById('scoreGreen');
+        const clicksRedEl = document.getElementById('clicksRed');
+        const clicksGreenEl = document.getElementById('clicksGreen');
+        
+        const redThrow1 = document.getElementById('redThrow1');
+        const redThrow2 = document.getElementById('redThrow2');
+        const redThrow3 = document.getElementById('redThrow3');
+        const greenThrow1 = document.getElementById('greenThrow1');
+        const greenThrow2 = document.getElementById('greenThrow2');
+        const greenThrow3 = document.getElementById('greenThrow3');
+        
+        const btnRed = document.getElementById('btnRed');
+        const btnGreen = document.getElementById('btnGreen');
+        const resetBtn = document.getElementById('resetGame');
+        
+        const modal = document.getElementById('modal');
+        const modalTitle = document.getElementById('modalTitle');
+        const modalMessage = document.getElementById('modalMessage');
+
+        // Функция показа модального окна
+        function showModal(title, message) {
+            modalTitle.textContent = title;
+            modalMessage.textContent = message;
+            modal.style.display = 'flex';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        // Функция сброса игры
+        function resetGame() {
+            scoreRed = 501;
+            scoreGreen = 501;
+            clicksRed = 0;
+            clicksGreen = 0;
+            
+            updateUI();
+            clearInputs();
+        }
+        
+        // Функция обновления интерфейса
+        function updateUI() {
+            scoreRedEl.textContent = scoreRed;
+            scoreGreenEl.textContent = scoreGreen;
+            clicksRedEl.textContent = clicksRed;
+            clicksGreenEl.textContent = clicksGreen;
+        }
+        
+        // Очистка полей ввода
+        function clearInputs() {
+            redThrow1.value = '';
+            redThrow2.value = '';
+            redThrow3.value = '';
+            greenThrow1.value = '';
+            greenThrow2.value = '';
+            greenThrow3.value = '';
+        }
+        
+        // Валидация бросков
+        function validateThrows(num1, num2, num3) {
+            if (isNaN(num1) || isNaN(num2) || isNaN(num3)) return false;
+            if (num1 < 0 || num2 < 0 || num3 < 0) return false;
+            if (num1 > 180 || num2 > 180 || num3 > 180) return false;
+            return true;
+        }
+        
+        // Обработка хода игрока
+        function processTurn(player, throws, currentScore, currentClicks, scoreEl, clicksEl, playerName) {
+            // Валидация
+            if (!validateThrows(throws[0], throws[1], throws[2])) {
+                showModal('Ошибка', 'Пожалуйста, введите корректные числа от 0 до 180');
+                return { newScore: currentScore, newClicks: currentClicks, gameEnded: false };
+            }
+            
+            const throwSum = throws[0] + throws[1] + throws[2];
+            const newScore = currentScore - throwSum;
+            
+            // Увеличиваем счетчик ходов
+            const newClicks = currentClicks + 1;
+            clicksEl.textContent = newClicks;
+            
+            // Проверка на победу
+            if (newScore === 0) {
+                showModal('🏆 ПОБЕДА!', `${playerName} игрок победил!`);
+                resetGame();
+                return { newScore: currentScore, newClicks: currentClicks, gameEnded: true };
+            }
+            
+            // Проверка на перебор
+            if (newScore < 0) {
+                showModal('Перебор!', `Осталось: ${currentScore}\nХод не засчитан!`);
+                return { newScore: currentScore, newClicks: currentClicks, gameEnded: false };
+            }
+            
+            // Нормальный ход
+            return { newScore: newScore, newClicks: newClicks, gameEnded: false };
+        }
+        
+        // Обработчик для красного игрока
+        function handleRedTurn() {
+            // Получаем значения
+            const throw1 = parseInt(redThrow1.value) || 0;
+            const throw2 = parseInt(redThrow2.value) || 0;
+            const throw3 = parseInt(redThrow3.value) || 0;
+            
+            const result = processTurn('red', [throw1, throw2, throw3], scoreRed, clicksRed, scoreRedEl, clicksRedEl, 'Красный');
+            
+            if (!result.gameEnded) {
+                scoreRed = result.newScore;
+                clicksRed = result.newClicks;
+                scoreRedEl.textContent = scoreRed;
+                clicksRedEl.textContent = clicksRed;
+            }
+            
+            // Очищаем поля
+            redThrow1.value = '';
+            redThrow2.value = '';
+            redThrow3.value = '';
+            
+            // Фокусируемся на первом поле
+            redThrow1.focus();
+        }
+        
+        // Обработчик для зеленого игрока
+        function handleGreenTurn() {
+            // Получаем значения
+            const throw1 = parseInt(greenThrow1.value) || 0;
+            const throw2 = parseInt(greenThrow2.value) || 0;
+            const throw3 = parseInt(greenThrow3.value) || 0;
+            
+            const result = processTurn('green', [throw1, throw2, throw3], scoreGreen, clicksGreen, scoreGreenEl, clicksGreenEl, 'Зеленый');
+            
+            if (!result.gameEnded) {
+                scoreGreen = result.newScore;
+                clicksGreen = result.newClicks;
+                scoreGreenEl.textContent = scoreGreen;
+                clicksGreenEl.textContent = clicksGreen;
+            }
+            
+            // Очищаем поля
+            greenThrow1.value = '';
+            greenThrow2.value = '';
+            greenThrow3.value = '';
+            
+            // Фокусируемся на первом поле
+            greenThrow1.focus();
+        }
+        
+        // Закрытие модального окна по клику вне
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) {
+                closeModal();
+            }
+        });
+        
+        // Назначение обработчиков
+        btnRed.addEventListener('click', handleRedTurn);
+        btnGreen.addEventListener('click', handleGreenTurn);
+        resetBtn.addEventListener('click', () => {
+            resetGame();
+            showModal('Новая игра', 'Игра началась заново!');
+        });
+        
+        // Обработка Enter в полях ввода
+        function setupEnterHandler(inputs, handler) {
+            inputs.forEach((input, index) => {
+                input.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (index === inputs.length - 1) {
+                            handler();
+                        } else {
+                            inputs[index + 1].focus();
+                        }
+                    }
+                });
+            });
+        }
+        
+        setupEnterHandler([redThrow1, redThrow2, redThrow3], handleRedTurn);
+        setupEnterHandler([greenThrow1, greenThrow2, greenThrow3], handleGreenTurn);
+        
+        // Запрещаем ввод букв
+        const numberInputs = document.querySelectorAll('input[type="number"]');
+        numberInputs.forEach(input => {
+            input.addEventListener('keydown', (e) => {
+                if (e.key === 'e' || e.key === 'E' || e.key === '-' || e.key === '+' || e.key === '.') {
+                    e.preventDefault();
+                }
+            });
+        });
+        
+        // Инициализация
+        updateUI();
+        clearInputs();
+    </script>
+</body>
+</html>
